@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email - Pocket Hizab</title>
+    
+    <!-- NEW AUTH SYSTEM -->
+    <script src="firebase.js" defer></script>
+    <script src="auth.js" defer></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --dark: #1a202c;
+            --light: #f7fafc;
+            --success: #48bb78;
+            --danger: #f56565;
+            --warning: #ed8936;
+            --text: #2d3748;
+            --text-light: #718096;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .verify-container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            padding: 50px 40px;
+            text-align: center;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }        }
+        
+        .verify-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            box-shadow: 0 10px 30px rgba(102,126,234,0.4);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .verify-icon.verified {
+            background: var(--success);
+            animation: none;
+        }
+        
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 12px;
+        }
+        
+        .subtitle {
+            color: var(--text-light);
+            font-size: 1rem;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .email-display {
+            background: var(--light);
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 1.05rem;
+            border: 2px dashed var(--primary);
+        }        
+        .info-box {
+            background: #ebf8ff;
+            border-left: 4px solid #4299e1;
+            padding: 18px 20px;
+            border-radius: 12px;
+            margin: 25px 0;
+            text-align: left;
+        }
+        
+        .info-box h3 {
+            color: #2c5282;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-box ul {
+            margin-left: 20px;
+            color: #2c5282;
+            font-size: 0.92rem;
+        }
+        
+        .info-box li {
+            margin-bottom: 6px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102,126,234,0.5);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+            box-shadow: 0 4px 15px rgba(72,187,120,0.4);
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(72,187,120,0.5);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.9s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-message {            padding: 15px;
+            border-radius: 12px;
+            margin: 20px 0;
+            font-weight: 600;
+            display: none;
+        }
+        
+        .status-message.show { display: block; }
+        .status-message.success {
+            background: #f0fff4;
+            color: #276749;
+            border: 2px solid var(--success);
+        }
+        .status-message.error {
+            background: #fff5f5;
+            color: #9b2c2c;
+            border: 2px solid var(--danger);
+        }
+        .status-message.info {
+            background: #ebf8ff;
+            color: #2c5282;
+            border: 2px solid #4299e1;
+        }
+        
+        .timer {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            margin-top: 20px;
+        }
+        
+        .timer strong {
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: gap 0.3s;
+        }
+        
+        .back-link:hover {
+            gap: 12px;
+            color: var(--secondary);
+        }        
+        .check-animation {
+            width: 80px;
+            height: 80px;
+            margin: 20px auto;
+            position: relative;
+        }
+        
+        .check-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--success);
+            animation: scaleIn 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: white;
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+        
+        .benefits {
+            background: linear-gradient(135deg, rgba(102,126,234,0.1), rgba(118,75,162,0.1));
+            border-radius: 16px;
+            padding: 25px;
+            margin: 25px 0;
+            text-align: left;
+        }
+        
+        .benefits h3 {
+            color: var(--dark);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .benefits-list {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .benefit-item {
+            display: flex;            align-items: center;
+            gap: 12px;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+        
+        .benefit-icon {
+            width: 28px;
+            height: 28px;
+            background: var(--success);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 480px) {
+            .verify-container { padding: 40px 25px; }
+            h1 { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="verify-container">
+        <div class="verify-icon" id="verifyIcon">📧</div>
+        
+        <h1>Verify Your Email</h1>
+        <p class="subtitle">We've sent a verification link to your email address</p>
+        
+        <div class="email-display" id="emailDisplay">
+            <!-- Email will be shown here -->
+        </div>
+        
+        <div class="info-box">
+            <h3>📬 What to do next:</h3>
+            <ul>
+                <li>Check your email inbox (and spam folder)</li>
+                <li>Click the verification link in the email</li>
+                <li>Return here and we'll confirm your verification</li>
+                <li>Didn't receive it? Click "Resend Email" below</li>
+            </ul>
+        </div>
+        
+        <div class="benefits">
+            <h3>✨ After verification, you'll get:</h3>
+            <div class="benefits-list">
+                <div class="benefit-item">                    <div class="benefit-icon">✓</div>
+                    <span>48-hour free trial with full access</span>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">✓</div>
+                    <span>Unlimited calculator & astrology tools</span>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">✓</div>
+                    <span>Personalized readings & insights</span>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">✓</div>
+                    <span>Save your calculations & history</span>
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn btn-primary" id="resendBtn" onclick="resendVerification()">
+            <span>📤 Resend Verification Email</span>
+        </button>
+        
+        <button class="btn btn-outline" onclick="checkVerificationStatus()" style="margin-top: 10px;">
+            <span>✓ I've Verified My Email</span>
+        </button>
+        
+        <div class="status-message" id="statusMessage"></div>
+        
+        <div class="timer" id="timer" style="display: none;">
+            Resend available in <strong id="countdown">00:00</strong>
+        </div>
+        
+        <a href="index.html" class="back-link">
+            ← Back to Home
+        </a>
+    </div>
+
+    <script>
+        let userEmail = '';
+        let lastResendTime = 0;
+        let verificationCheckInterval = null;
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Get email from URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            userEmail = urlParams.get('email');
+            
+            // If no email in URL, check localStorage
+            if (!userEmail) {                const userData = JSON.parse(localStorage.getItem('pocket_user') || '{}');
+                userEmail = userData.email || '';
+            }
+            
+            // Display email
+            if (userEmail) {
+                document.getElementById('emailDisplay').textContent = userEmail;
+            } else {
+                showStatus('No email found. Please sign up again.', 'error');
+                document.getElementById('resendBtn').disabled = true;
+            }
+            
+            // Check if already verified
+            await checkVerificationStatus();
+            
+            // Auto-check every 10 seconds
+            verificationCheckInterval = setInterval(checkVerificationStatus, 10000);
+            
+            // Check resend timer
+            checkResendTimer();
+        });
+
+        // ===== CHECK VERIFICATION STATUS =====
+        async function checkVerificationStatus() {
+            try {
+                if (typeof checkEmailVerification === 'function') {
+                    const result = await checkEmailVerification();
+                    
+                    if (result.verified) {
+                        // Email verified!
+                        clearInterval(verificationCheckInterval);
+                        showVerifiedState();
+                    }
+                }
+            } catch (error) {
+                console.error('Verification check failed:', error);
+            }
+        }
+
+        // ===== SHOW VERIFIED STATE =====
+        function showVerifiedState() {
+            const icon = document.getElementById('verifyIcon');
+            icon.innerHTML = '✓';
+            icon.classList.add('verified');
+            
+            document.querySelector('h1').textContent = 'Email Verified! 🎉';
+            document.querySelector('.subtitle').textContent = 'Your account is now fully activated';
+            
+            document.getElementById('resendBtn').style.display = 'none';
+            document.querySelectorAll('.btn-outline')[0].style.display = 'none';            document.querySelector('.info-box').style.display = 'none';
+            
+            showStatus('✓ Your email has been verified successfully!', 'success');
+            
+            // Redirect after 2 seconds
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
+        }
+
+        // ===== RESEND VERIFICATION EMAIL =====
+        async function resendVerification() {
+            if (!userEmail) {
+                showStatus('No email found. Please sign up again.', 'error');
+                return;
+            }
+            
+            // Check if enough time has passed (5 minutes)
+            const now = Date.now();
+            if (now - lastResendTime < 5 * 60 * 1000) {
+                showStatus('Please wait 5 minutes before requesting another email.', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('resendBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Sending...';
+            
+            try {
+                if (typeof resendVerificationEmail === 'function') {
+                    const success = await resendVerificationEmail();
+                    
+                    if (success) {
+                        lastResendTime = now;
+                        showStatus('✓ Verification email sent! Check your inbox.', 'success');
+                        startResendTimer();
+                    } else {
+                        showStatus('Could not send email. Please try again.', 'error');
+                    }
+                } else {
+                    showStatus('Verification function not available.', 'error');
+                }
+            } catch (error) {
+                console.error('Resend error:', error);
+                showStatus('Error sending email. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>📤 Resend Verification Email</span>';
+            }
+        }
+        // ===== START RESEND TIMER =====
+        function startResendTimer() {
+            const timer = document.getElementById('timer');
+            const countdown = document.getElementById('countdown');
+            timer.style.display = 'block';
+            
+            let secondsLeft = 300; // 5 minutes
+            
+            const interval = setInterval(() => {
+                secondsLeft--;
+                
+                const minutes = Math.floor(secondsLeft / 60);
+                const seconds = secondsLeft % 60;
+                countdown.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                
+                if (secondsLeft <= 0) {
+                    clearInterval(interval);
+                    timer.style.display = 'none';
+                }
+            }, 1000);
+        }
+
+        // ===== CHECK RESEND TIMER =====
+        function checkResendTimer() {
+            const lastSent = localStorage.getItem('verification_email_sent');
+            if (lastSent) {
+                const minutesPassed = (Date.now() - parseInt(lastSent)) / (1000 * 60);
+                if (minutesPassed < 5) {
+                    lastResendTime = parseInt(lastSent);
+                    startResendTimer();
+                }
+            }
+        }
+
+        // ===== SHOW STATUS MESSAGE =====
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = `status-message ${type} show`;
+            
+            setTimeout(() => {
+                statusEl.classList.remove('show');
+            }, 5000);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (verificationCheckInterval) {
+                clearInterval(verificationCheckInterval);            }
+        });
+    </script>
+</body>
+</html>

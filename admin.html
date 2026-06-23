@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - Pocket Hizab</title>
+<script src="config.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; min-height: 100vh; }
+  .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .header h1 { font-size: 1.8rem; margin-bottom: 5px; }
+  .header p { opacity: 0.9; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  .controls { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 250px; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; }
+  .search-box:focus { outline: none; border-color: #667eea; }
+  .filter-select { padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; background: white; }
+  .btn { padding: 12px 24px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-primary { background: #667eea; color: white; }
+  .btn-primary:hover { background: #5568d3; }
+  .btn-success { background: #4caf50; color: white; }
+  .btn-success:hover { background: #45a049; }
+  .btn-danger { background: #f44336; color: white; }
+  .btn-danger:hover { background: #da190b; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .content-list { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .content-item { border: 2px solid #e0e0e0; border-radius: 8px; padding: 15px; margin-bottom: 15px; transition: all 0.3s; }
+  .content-item:hover { border-color: #667eea; box-shadow: 0 2px 8px rgba(102,126,234,0.2); }
+  .content-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+  .content-info h3 { color: #667eea; margin-bottom: 5px; }
+  .content-info p { color: #666; font-size: 0.9rem; margin: 3px 0; }
+  .content-info a { color: #667eea; text-decoration: none; }
+  .content-info a:hover { text-decoration: underline; }
+  .content-actions { display: flex; gap: 10px; }
+  .btn-small { padding: 8px 16px; font-size: 0.9rem; }
+  
+  /* Media Display */
+  .media-display { margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0; }
+  .media-display h4 { color: #333; margin-bottom: 10px; font-size: 0.95rem; }
+  .media-display-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .media-display-item { border-radius: 8px; overflow: hidden; border: 2px solid #e0e0e0; }
+  .media-display-item img, .media-display-item video { width: 100%; height: 120px; object-fit: cover; display: block; }
+  .media-display-item a { display: block; padding: 6px; font-size: 0.75rem; color: #666; text-align: center; background: #f5f5f5; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; overflow-y: auto; }
+  .modal.active { display: flex; }
+  .modal-content { background: white; border-radius: 12px; padding: 30px; margin: 20px auto; max-width: 900px; width: 95%; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e0e0e0; }  .modal-header h2 { color: #667eea; }
+  .close-btn { background: none; border: none; font-size: 2rem; cursor: pointer; color: #999; }
+  .close-btn:hover { color: #333; }
+  
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+  .form-group textarea { min-height: 120px; resize: vertical; }
+  .form-group input[type="file"] { padding: 10px; border: 2px dashed #ccc; background: #fafafa; cursor: pointer; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  
+  .media-preview { margin-top: 15px; padding: 15px; background: #f9f9f9; border-radius: 8px; min-height: 50px; }
+  .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+  .media-item { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid #e0e0e0; background: #fff; }
+  .media-item img, .media-item video { width: 100%; height: 120px; object-fit: cover; display: block; }
+  .media-item .remove-btn { position: absolute; top: 5px; right: 5px; background: #f44336; color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .media-item .remove-btn:hover { background: #da190b; }
+  .media-item small { display: block; padding: 6px; font-size: 0.75rem; color: #666; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #f5f5f5; }
+  
+  .loading { text-align: center; padding: 40px; color: #666; }
+  .loading-spinner { display: inline-block; width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .error-box { background: #fee; color: #c33; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f44336; }
+  .success-msg { background: #d4edda; color: #155724; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; text-align: center; font-weight: 600; border: 1px solid #c3e6cb; }
+  .upload-status { font-size: 0.9rem; margin-top: 8px; padding: 8px; border-radius: 6px; min-height: 20px; }
+  .upload-status.uploading { color: #856404; background: #fff3cd; }
+  .upload-status.success { color: #155724; background: #d4edda; }
+  .upload-status.error { color: #721c24; background: #f8d7da; }
+  
+  @media (max-width: 768px) {
+    .form-row { grid-template-columns: 1fr; }
+    .content-header { flex-direction: column; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .search-box { min-width: 100%; }
+    .modal-content { width: 95%; margin: 10px auto; padding: 20px; }
+    .media-grid, .media-display-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎛️ Admin Dashboard</h1>
+  <p>Manage Star Content - Add, Edit, Delete</p>
+</div>
+
+<div class="container">
+  <div id="errorMsg"></div>
+  <div class="controls">    <input type="text" class="search-box" id="searchBox" placeholder="Search content..." oninput="filterContent()">
+    <select class="filter-select" id="starFilter" onchange="filterContent()">
+      <option value="">All Stars</option>
+      <option value="1">Star 1</option><option value="2">Star 2</option><option value="3">Star 3</option>
+      <option value="4">Star 4</option><option value="5">Star 5</option><option value="6">Star 6</option>
+      <option value="7">Star 7</option><option value="8">Star 8</option><option value="9">Star 9</option>
+      <option value="10">Star 10</option><option value="11">Star 11</option><option value="12">Star 12</option>
+    </select>
+    <select class="filter-select" id="genderFilter" onchange="filterContent()">
+      <option value="">All Genders</option><option value="male">Male</option><option value="female">Female</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal()">+ Add New Content</button>
+  </div>
+  <div class="content-list" id="contentList">
+    <div class="loading"><div class="loading-spinner"></div><div>Connecting to Firebase...</div></div>
+  </div>
+</div>
+
+<div class="modal" id="contentModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add New Content</h2>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="success-msg" id="successMsg"></div>
+    <form id="contentForm" onsubmit="saveContent(event)">
+      <input type="hidden" id="contentId">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Star Number *</label>
+          <select id="starId" required>
+            <option value="">Select Star</option>
+            <option value="1">Star 1</option><option value="2">Star 2</option><option value="3">Star 3</option>
+            <option value="4">Star 4</option><option value="5">Star 5</option><option value="6">Star 6</option>
+            <option value="7">Star 7</option><option value="8">Star 8</option><option value="9">Star 9</option>
+            <option value="10">Star 10</option><option value="11">Star 11</option><option value="12">Star 12</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Gender *</label>
+          <select id="gender" required>
+            <option value="">Select Gender</option><option value="male">Male</option><option value="female">Female</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Section Name *</label>
+        <input type="text" id="sectionName" placeholder="Enter section name" required>
+      </div>
+      <div class="form-group">        <label>Section Order</label>
+        <input type="number" id="sectionOrder" placeholder="1, 2, 3..." min="1">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Arabic Text *</label>
+          <textarea id="textAr" placeholder="اكتب المحتوى بالعربية..." required dir="rtl"></textarea>
+        </div>
+        <div class="form-group">
+          <label>English Text *</label>
+          <textarea id="textEn" placeholder="Enter English content..." required></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>🖼️ Upload Images (Multiple)</label>
+        <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImageSelect(event)">
+        <small style="color:#666; display:block; margin-top:5px">Max 5MB each • Hold Ctrl/Cmd to select multiple</small>
+        <div id="imagePreview" class="media-preview"><p style="color:#999; text-align:center;">No images selected</p></div>
+        <div id="imageStatus" class="upload-status"></div>
+      </div>
+      <div class="form-group">
+        <label>🎬 Upload Videos (Multiple)</label>
+        <input type="file" id="videoInput" accept="video/*" multiple onchange="handleVideoSelect(event)">
+        <small style="color:#666; display:block; margin-top:5px">Max 50MB each • Hold Ctrl/Cmd to select multiple</small>
+        <div id="videoPreview" class="media-preview"><p style="color:#999; text-align:center;">No videos selected</p></div>
+        <div id="videoStatus" class="upload-status"></div>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+        <button type="button" class="btn btn-danger" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-success" id="saveBtn">💾 Save to Database</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// State
+let allContent = [], editingId = null;
+let currentImageFiles = [], existingImageUrls = [], imagesToRemove = [];
+let currentVideoFiles = [], existingVideoUrls = [], videosToRemove = [];
+
+// Initialize
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    console.log('🔄 Initializing...');
+    if (typeof initFirebase === 'function') {
+      await initFirebase();
+      console.log('✅ Firebase ready');
+    }
+    await loadContent();  } catch (err) {
+    console.error('❌ Init error:', err);
+    document.getElementById('contentList').innerHTML = '<div class="error-box">❌ Error: ' + err.message + '</div>';
+  }
+});
+
+// Load content from Firestore
+async function loadContent() {
+  const listDiv = document.getElementById('contentList');
+  try {
+    listDiv.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading...</div></div>';
+    const { collection, query, orderBy, getDocs } = await import("https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js");
+    const q = query(collection(window.db, "star_content"), orderBy("created_at", "desc"));
+    const snapshot = await getDocs(q);
+    allContent = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    renderContent(allContent);
+    if (allContent.length === 0) {
+      listDiv.innerHTML = '<div style="text-align:center; padding:40px; color:#666">✨ No content yet. Click "Add New Content" to start!</div>';
+    }
+  } catch (err) {
+    console.error('Load error:', err);
+    listDiv.innerHTML = '<div class="error-box">❌ ' + err.message + '</div>';
+  }
+}
+
+// Render content list - FIXED TEMPLATE LITERAL
+function renderContent(content) {
+  const listDiv = document.getElementById('contentList');
+  if (!content || content.length === 0) {
+    listDiv.innerHTML = '<div style="text-align:center; padding:40px; color:#666">No content found.</div>';
+    return;
+  }
+  
+  listDiv.innerHTML = content.map(item => {
+    const createdAt = item.created_at?.toDate?.()?.toLocaleDateString?.() || (item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Unknown');
+    const imageUrls = Array.isArray(item.image_url) ? item.image_url : (item.image_url ? [item.image_url] : []);
+    const videoUrls = Array.isArray(item.video_url) ? item.video_url : (item.video_url ? [item.video_url] : []);
+    
+    // Build images HTML
+    let imagesHtml = '';
+    if (imageUrls.length > 0) {
+      imagesHtml = '<div class="media-display"><h4>🖼️ Images (' + imageUrls.length + ')</h4><div class="media-display-grid">';
+      imageUrls.forEach((url, idx) => {
+        imagesHtml += '<div class="media-display-item"><img src="' + url + '" alt="Image ' + (idx+1) + '" onerror="this.style.display=\'none\'"><a href="' + url + '" target="_blank">View Image ' + (idx+1) + '</a></div>';
+      });
+      imagesHtml += '</div></div>';
+    }
+    
+    // Build videos HTML
+    let videosHtml = '';    if (videoUrls.length > 0) {
+      videosHtml = '<div class="media-display"><h4>🎬 Videos (' + videoUrls.length + ')</h4><div class="media-display-grid">';
+      videoUrls.forEach((url, idx) => {
+        videosHtml += '<div class="media-display-item"><video src="' + url + '" controls></video><a href="' + url + '" target="_blank">View Video ' + (idx+1) + '</a></div>';
+      });
+      videosHtml += '</div></div>';
+    }
+    
+    return '<div class="content-item">' +
+      '<div class="content-header">' +
+        '<div class="content-info">' +
+          '<h3>⭐ Star ' + item.star_id + ' • ' + item.gender + ' • ' + escapeHtml(item.section_name) + '</h3>' +
+          '<p><strong>Arabic:</strong> ' + (item.text_ar ? escapeHtml(item.text_ar.substring(0,100)) + (item.text_ar.length>100?'...':'') : '—') + '</p>' +
+          '<p><strong>English:</strong> ' + (item.text_en ? escapeHtml(item.text_en.substring(0,100)) + (item.text_en.length>100?'...':'') : '—') + '</p>' +
+          '<p style="margin-top:8px; font-size:0.85rem; color:#999">📅 ' + createdAt + '</p>' +
+        '</div>' +
+        '<div class="content-actions">' +
+          '<button class="btn btn-primary btn-small" onclick="editContent(\'' + item.id + '\')">✏️ Edit</button>' +
+          '<button class="btn btn-danger btn-small" onclick="deleteContent(\'' + item.id + '\')">🗑️ Delete</button>' +
+        '</div>' +
+      '</div>' +
+      imagesHtml + videosHtml +
+    '</div>';
+  }).join('');
+}
+
+// Filter
+function filterContent() {
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const starFilter = document.getElementById('starFilter').value;
+  const genderFilter = document.getElementById('genderFilter').value;
+  let filtered = [...allContent];
+  if (starFilter) filtered = filtered.filter(item => item.star_id == starFilter);
+  if (genderFilter) filtered = filtered.filter(item => item.gender === genderFilter);
+  if (search) filtered = filtered.filter(item => item.section_name?.toLowerCase().includes(search) || item.text_ar?.toLowerCase().includes(search) || item.text_en?.toLowerCase().includes(search));
+  renderContent(filtered);
+}
+
+// Modal
+function openModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add New Content';
+  document.getElementById('contentForm').reset();
+  document.getElementById('successMsg').style.display = 'none';
+  currentImageFiles = []; currentVideoFiles = [];
+  existingImageUrls = []; existingVideoUrls = [];
+  imagesToRemove = []; videosToRemove = [];
+  document.getElementById('imagePreview').innerHTML = '<p style="color:#999; text-align:center;">No images selected</p>';
+  document.getElementById('videoPreview').innerHTML = '<p style="color:#999; text-align:center;">No videos selected</p>';
+  document.getElementById('imageStatus').textContent = '';  document.getElementById('videoStatus').textContent = '';
+  document.getElementById('contentModal').classList.add('active');
+}
+
+function closeModal() {
+  currentVideoFiles.forEach(f => { if (f.preview?.startsWith('blob:')) URL.revokeObjectURL(f.preview); });
+  document.getElementById('contentModal').classList.remove('active');
+}
+
+// Edit
+async function editContent(id) {
+  const item = allContent.find(c => c.id === id);
+  if (!item) return;
+  editingId = id;
+  existingImageUrls = Array.isArray(item.image_url) ? [...item.image_url] : (item.image_url ? [item.image_url] : []);
+  existingVideoUrls = Array.isArray(item.video_url) ? [...item.video_url] : (item.video_url ? [item.video_url] : []);
+  currentImageFiles = []; currentVideoFiles = [];
+  imagesToRemove = []; videosToRemove = [];
+  document.getElementById('modalTitle').textContent = 'Edit Content';
+  document.getElementById('starId').value = item.star_id;
+  document.getElementById('gender').value = item.gender;
+  document.getElementById('sectionName').value = item.section_name || '';
+  document.getElementById('sectionOrder').value = item.section_order || '';
+  document.getElementById('textAr').value = item.text_ar || '';
+  document.getElementById('textEn').value = item.text_en || '';
+  renderImagePreviews();
+  renderVideoPreviews();
+  updateImageStatus();
+  updateVideoStatus();
+  document.getElementById('contentModal').classList.add('active');
+}
+
+// Image handling
+function handleImageSelect(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  files.forEach(file => {
+    if (!file.type.startsWith('image/') || file.size > 5*1024*1024) {
+      document.getElementById('imageStatus').textContent = '❌ Invalid: ' + file.name;
+      document.getElementById('imageStatus').className = 'upload-status error';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      currentImageFiles.push({ file, preview: e.target.result, name: file.name, size: file.size });
+      renderImagePreviews();
+      updateImageStatus();
+    };
+    reader.readAsDataURL(file);
+  });  event.target.value = '';
+}
+
+function renderImagePreviews() {
+  const previewDiv = document.getElementById('imagePreview');
+  const active = existingImageUrls.filter(u => !imagesToRemove.includes(u));
+  const all = [...active.map(u => ({url:u,type:'existing',src:u})), ...currentImageFiles.map(f => ({url:f.preview,type:'new',src:f.preview,name:f.name}))];
+  if (all.length === 0) { previewDiv.innerHTML = '<p style="color:#999; text-align:center;">No images selected</p>'; return; }
+  previewDiv.innerHTML = '<div class="media-grid">' + all.map((item, idx) => 
+    '<div class="media-item"><img src="' + item.src + '"><button type="button" class="remove-btn" onclick="removeImage(' + idx + ',\'' + item.type + '\')">×</button><small>' + (item.name || 'Image ' + (idx+1)) + '</small></div>'
+  ).join('') + '</div>';
+}
+
+function removeImage(index, type) {
+  if (type === 'existing') {
+    const active = existingImageUrls.filter(u => !imagesToRemove.includes(u));
+    imagesToRemove.push(active[index]);
+  } else {
+    currentImageFiles.splice(index, 1);
+  }
+  renderImagePreviews();
+  updateImageStatus();
+}
+
+function updateImageStatus() {
+  const total = existingImageUrls.filter(u => !imagesToRemove.includes(u)).length + currentImageFiles.length;
+  const status = document.getElementById('imageStatus');
+  status.textContent = total > 0 ? '✓ ' + total + ' image' + (total>1?'s':'') + ' selected' : '';
+  status.className = total > 0 ? 'upload-status success' : 'upload-status';
+}
+
+// Video handling
+function handleVideoSelect(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  files.forEach(file => {
+    if (!file.type.startsWith('video/') || file.size > 50*1024*1024) {
+      document.getElementById('videoStatus').textContent = '❌ Invalid: ' + file.name;
+      document.getElementById('videoStatus').className = 'upload-status error';
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    currentVideoFiles.push({ file, preview: previewUrl, name: file.name, size: file.size });
+  });
+  renderVideoPreviews();
+  updateVideoStatus();
+  event.target.value = '';
+}
+
+function renderVideoPreviews() {  const previewDiv = document.getElementById('videoPreview');
+  const active = existingVideoUrls.filter(u => !videosToRemove.includes(u));
+  const all = [...active.map(u => ({url:u,type:'existing',src:u})), ...currentVideoFiles.map(f => ({url:f.preview,type:'new',src:f.preview,name:f.name}))];
+  if (all.length === 0) { previewDiv.innerHTML = '<p style="color:#999; text-align:center;">No videos selected</p>'; return; }
+  previewDiv.innerHTML = '<div class="media-grid">' + all.map((item, idx) => 
+    '<div class="media-item"><video src="' + item.src + '" muted></video><button type="button" class="remove-btn" onclick="removeVideo(' + idx + ',\'' + item.type + '\')">×</button><small>' + (item.name || 'Video ' + (idx+1)) + '</small></div>'
+  ).join('') + '</div>';
+}
+
+function removeVideo(index, type) {
+  if (type === 'existing') {
+    const active = existingVideoUrls.filter(u => !videosToRemove.includes(u));
+    videosToRemove.push(active[index]);
+  } else {
+    const file = currentVideoFiles[index];
+    if (file.preview?.startsWith('blob:')) URL.revokeObjectURL(file.preview);
+    currentVideoFiles.splice(index, 1);
+  }
+  renderVideoPreviews();
+  updateVideoStatus();
+}
+
+function updateVideoStatus() {
+  const total = existingVideoUrls.filter(u => !videosToRemove.includes(u)).length + currentVideoFiles.length;
+  const status = document.getElementById('videoStatus');
+  status.textContent = total > 0 ? '✓ ' + total + ' video' + (total>1?'s':'') + ' selected' : '';
+  status.className = total > 0 ? 'upload-status success' : 'upload-status';
+}
+
+// Upload multiple to Cloudinary
+async function uploadMultipleFiles(files, folder, type) {
+  const urls = [];
+  for (let i = 0; i < files.length; i++) {
+    const { file, name } = files[i];
+    document.getElementById(type + 'Status').textContent = '📤 Uploading ' + (i+1) + '/' + files.length + ': ' + name;
+    document.getElementById(type + 'Status').className = 'upload-status uploading';
+    const url = await uploadToCloudinary(file, folder);
+    urls.push(url);
+  }
+  return urls;
+}
+
+// Save content
+async function saveContent(event) {
+  event.preventDefault();
+  const saveBtn = document.getElementById('saveBtn');
+  const originalText = saveBtn.innerHTML;
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = '⏳ Saving...';
+  document.getElementById('successMsg').style.display = 'none';  
+  try {
+    let finalImageUrls = existingImageUrls.filter(u => !imagesToRemove.includes(u));
+    let finalVideoUrls = existingVideoUrls.filter(u => !videosToRemove.includes(u));
+    
+    if (currentImageFiles.length > 0) {
+      const newUrls = await uploadMultipleFiles(currentImageFiles, 'pocket_hizab/images', 'image');
+      finalImageUrls = [...finalImageUrls, ...newUrls];
+    }
+    if (currentVideoFiles.length > 0) {
+      const newUrls = await uploadMultipleFiles(currentVideoFiles, 'pocket_hizab/videos', 'video');
+      finalVideoUrls = [...finalVideoUrls, ...newUrls];
+    }
+    
+    const contentData = {
+      star_id: parseInt(document.getElementById('starId').value),
+      gender: document.getElementById('gender').value,
+      section_name: document.getElementById('sectionName').value.trim(),
+      section_order: parseInt(document.getElementById('sectionOrder').value) || 0,
+      text_ar: document.getElementById('textAr').value.trim(),
+      text_en: document.getElementById('textEn').value.trim(),
+      image_url: finalImageUrls.length > 0 ? finalImageUrls : null,
+      video_url: finalVideoUrls.length > 0 ? finalVideoUrls : null
+    };
+    
+    await saveStarContent(contentData, editingId);
+    
+    document.getElementById('successMsg').textContent = editingId ? '✅ Updated!' : '✅ Added!';
+    document.getElementById('successMsg').style.display = 'block';
+    setTimeout(() => { closeModal(); loadContent(); }, 1200);
+    
+  } catch (err) {
+    console.error('Save error:', err);
+    alert('❌ Error: ' + err.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = originalText;
+  }
+}
+
+// Delete
+async function deleteContent(id) {
+  if (!confirm('Delete this content?')) return;
+  try {
+    await deleteStarContent(id);
+    const div = document.createElement('div');
+    div.className = 'success-msg';
+    div.style.display = 'block';
+    div.textContent = '🗑️ Deleted!';
+    document.getElementById('contentList').insertBefore(div, document.getElementById('contentList').firstChild);    setTimeout(() => div.remove(), 2000);
+    await loadContent();
+  } catch (err) {
+    alert('❌ ' + err.message);
+  }
+}
+
+// Utilities
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Close modal on click outside or ESC
+document.getElementById('contentModal')?.addEventListener('click', e => { if (e.target.id === 'contentModal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+window.addEventListener('beforeunload', () => {
+  currentVideoFiles.forEach(f => { if (f.preview?.startsWith('blob:')) URL.revokeObjectURL(f.preview); });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,857 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuxConvert - Name & Word Translator</title>
+<style>
+  :root {
+    --primary: #2196f3;
+    --primary-dark: #1976d2;
+    --success: #4caf50;
+    --warning: #ff9800;
+    --danger: #f44336;
+    --purple: #9c27b0;
+    --white: #ffffff;
+    --gray: #f5f5f5;
+    --gray-dark: #e0e0e0;
+    --text: #212121;
+  }
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--white);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  
+  .header-bar {
+    background: var(--primary);
+    color: var(--white);
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  
+  .back-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: var(--white);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.5rem;
+    display: flex;    align-items: center;
+    justify-content: center;
+  }
+  
+  .back-btn:hover {
+    background: rgba(255,255,255,0.3);
+  }
+  
+  .header-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  
+  .mode-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  
+  .mode-btn {
+    padding: 12px 30px;
+    border: 2px solid var(--primary);
+    background: var(--white);
+    color: var(--primary);
+    border-radius: 25px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .mode-btn.active {
+    background: var(--primary);
+    color: var(--white);
+  }
+  
+  .info-box {
+    background: #e3f2fd;
+    border-left: 4px solid var(--primary);
+    padding: 15px;
+    border-radius: 0 8px 8px 0;
+    margin: 20px 0;    font-size: 0.9rem;
+  }
+  
+  .converter-wrapper {
+    background: var(--gray);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+  
+  .converter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  @media (min-width: 768px) {
+    .converter-grid {
+      grid-template-columns: 1fr auto 1fr;
+    }
+  }
+  
+  .input-box, .output-box {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 15px;
+    border: 1px solid var(--gray-dark);
+  }
+  
+  .lang-selector {
+    position: relative;
+    margin-bottom: 10px;
+  }
+  
+  .lang-btn {
+    width: 100%;
+    background: var(--white);
+    border: 1px solid var(--gray-dark);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  
+  .lang-dropdown {
+    position: absolute;
+    top: 100%;    left: 0;
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--gray-dark);
+    border-radius: 6px;
+    margin-top: 5px;
+    max-height: 250px;
+    overflow-y: auto;
+    display: none;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  
+  .lang-dropdown.show {
+    display: block;
+  }
+  
+  .lang-search {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-bottom: 1px solid var(--gray-dark);
+    font-size: 0.9rem;
+  }
+  
+  .lang-item {
+    padding: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  
+  .lang-item:hover {
+    background: #f5f5f5;
+  }
+  
+  .lang-item.active {
+    background: #e3f2fd;
+    color: var(--primary-dark);
+    font-weight: 600;
+  }
+  
+  .swap-btn {
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;    align-self: center;
+    margin: 10px 0;
+  }
+  
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid var(--gray-dark);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 1rem;
+    resize: vertical;
+    font-family: inherit;
+  }
+  
+  .output-text {
+    min-height: 120px;
+    padding: 12px;
+    background: var(--gray);
+    border-radius: 6px;
+    font-size: 1.1rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  
+  .voice-active {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: var(--danger);
+    color: white;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-weight: 600;
+    animation: pulse 1.5s infinite;
+  }
+  
+  .voice-active.show {
+    display: flex;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  
+  .btn-group {
+    display: flex;
+    gap: 10px;    margin-top: 15px;
+    flex-wrap: wrap;
+  }
+  
+  .btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  
+  .btn-primary { background: var(--primary); flex: 2; }
+  .btn-voice { background: var(--warning); }
+  .btn-speak { background: var(--success); }
+  .btn-copy { background: var(--purple); }
+  .btn-clear { background: var(--danger); }
+  .btn-delete { background: var(--danger); padding: 5px 10px; font-size: 0.8rem; }
+  
+  .history-section {
+    margin-top: 20px;
+  }
+  
+  .history-toggle {
+    width: 100%;
+    padding: 12px;
+    background: var(--gray);
+    border: 1px solid var(--gray-dark);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  
+  .history-content {
+    display: none;
+    margin-top: 15px;
+  }
+  
+  .history-content.show {
+    display: block;
+  }  
+  .history-list {
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  
+  .history-item {
+    background: var(--white);
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border-left: 3px solid var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--text);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 6px;
+    z-index: 1000;
+    transform: translateX(200%);
+    transition: transform 0.3s;
+  }
+  
+  .toast.show {
+    transform: translateX(0);
+  }
+  
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  
+  .loader {
+    display: none;
+    text-align: center;
+    padding: 10px;
+    color: var(--primary);
+  }
+  
+  .loader.show {
+    display: block;
+  }  
+  .char-count {
+    text-align: right;
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-bar">
+  <button class="back-btn" onclick="goBack()" title="Return to previous tab">←</button>
+  <div class="header-title">✨ LuxConvert Translator</div>
+</div>
+
+<div class="container">
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnName" onclick="setMode('name')">👤 Name (Phonetic)</button>
+    <button class="mode-btn" id="btnWord" onclick="setMode('word')">📖 Word (Meaning)</button>
+  </div>
+  
+  <div class="info-box">
+    <strong>💡 How to use:</strong><br>
+    • <strong>Name Mode:</strong> Writes names by SOUND (Precious → بريشأوس)<br>
+    • <strong>Word Mode:</strong> Translates by MEANING (book → كتاب)<br>
+    • Auto-translates as you type!<br>
+    • <strong>Now supports 2000+ characters!</strong>
+  </div>
+  
+  <div class="converter-wrapper">
+    <div class="converter-grid">
+      <div class="input-box">
+        <div class="lang-selector">
+          <div class="lang-btn" onclick="toggleDropdown('source')">
+            <span>🌍 <span id="sourceName">English</span></span>
+            <span>▼</span>
+          </div>
+          <div class="lang-dropdown" id="sourceDrop">
+            <input type="text" class="lang-search" placeholder="Search..." oninput="filterLang('source', this.value)">
+            <div id="sourceList"></div>
+          </div>
+        </div>
+        
+        <textarea id="inputText" placeholder="Type here..." oninput="autoConvert()"></textarea>
+        <div class="char-count" id="charCount">0 characters</div>
+        
+        <div class="voice-active" id="voiceActive">
+          <span>🔴</span>
+          <span>Listening...</span>        </div>
+        
+        <div class="btn-group">
+          <button class="btn btn-voice" onclick="startVoice()">🎤 Voice</button>
+          <button class="btn btn-clear" onclick="clearText()">🗑 Clear</button>
+        </div>
+      </div>
+      
+      <button class="swap-btn" onclick="swapLang()">⇄</button>
+      
+      <div class="output-box">
+        <div class="lang-selector">
+          <div class="lang-btn" onclick="toggleDropdown('target')">
+            <span>🎯 <span id="targetName">Arabic</span></span>
+            <span>▼</span>
+          </div>
+          <div class="lang-dropdown" id="targetDrop">
+            <input type="text" class="lang-search" placeholder="Search..." oninput="filterLang('target', this.value)">
+            <div id="targetList"></div>
+          </div>
+        </div>
+        
+        <div class="output-text" id="outputText">Result appears here...</div>
+        <div class="loader" id="loader">Converting...</div>
+        
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="convert()">✨ Convert</button>
+          <button class="btn btn-speak" onclick="speak()">🗣 Speak</button>
+          <button class="btn btn-copy" onclick="copyText()">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="history-section">
+    <button class="history-toggle" onclick="toggleHistory()">
+      <span>🕒 Recent Conversions</span>
+      <span id="historyCount">(0)</span>
+    </button>
+    <div class="history-content" id="historyContent">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+        <span>Last 50 saved locally</span>
+        <button class="btn btn-delete" onclick="clearHistory()">Clear All</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+// Languages list
+const languages = [
+  {code:'af',name:'Afrikaans'}, {code:'sq',name:'Albanian'}, {code:'am',name:'Amharic'},
+  {code:'ar',name:'Arabic'}, {code:'hy',name:'Armenian'}, {code:'az',name:'Azerbaijani'},
+  {code:'eu',name:'Basque'}, {code:'be',name:'Belarusian'}, {code:'bn',name:'Bengali'},
+  {code:'bs',name:'Bosnian'}, {code:'bg',name:'Bulgarian'}, {code:'ca',name:'Catalan'},
+  {code:'ceb',name:'Cebuano'}, {code:'ny',name:'Chichewa'}, {code:'zh',name:'Chinese (Simplified)'},
+  {code:'zh-TW',name:'Chinese (Traditional)'}, {code:'co',name:'Corsican'}, {code:'hr',name:'Croatian'},
+  {code:'cs',name:'Czech'}, {code:'da',name:'Danish'}, {code:'nl',name:'Dutch'},
+  {code:'en',name:'English'}, {code:'eo',name:'Esperanto'}, {code:'et',name:'Estonian'},
+  {code:'tl',name:'Filipino'}, {code:'fi',name:'Finnish'}, {code:'fr',name:'French'},
+  {code:'fy',name:'Frisian'}, {code:'gl',name:'Galician'}, {code:'ka',name:'Georgian'},
+  {code:'de',name:'German'}, {code:'el',name:'Greek'}, {code:'gu',name:'Gujarati'},
+  {code:'ht',name:'Haitian Creole'}, {code:'ha',name:'Hausa'}, {code:'haw',name:'Hawaiian'},
+  {code:'iw',name:'Hebrew'}, {code:'hi',name:'Hindi'}, {code:'hmn',name:'Hmong'},
+  {code:'hu',name:'Hungarian'}, {code:'is',name:'Icelandic'}, {code:'ig',name:'Igbo'},
+  {code:'id',name:'Indonesian'}, {code:'ga',name:'Irish'}, {code:'it',name:'Italian'},
+  {code:'ja',name:'Japanese'}, {code:'jw',name:'Javanese'}, {code:'kn',name:'Kannada'},
+  {code:'kk',name:'Kazakh'}, {code:'km',name:'Khmer'}, {code:'ko',name:'Korean'},
+  {code:'ku',name:'Kurdish'}, {code:'ky',name:'Kyrgyz'}, {code:'lo',name:'Lao'},
+  {code:'la',name:'Latin'}, {code:'lv',name:'Latvian'}, {code:'lt',name:'Lithuanian'},
+  {code:'lb',name:'Luxembourgish'}, {code:'mk',name:'Macedonian'}, {code:'mg',name:'Malagasy'},
+  {code:'ms',name:'Malay'}, {code:'ml',name:'Malayalam'}, {code:'mt',name:'Maltese'},
+  {code:'mi',name:'Maori'}, {code:'mr',name:'Marathi'}, {code:'mn',name:'Mongolian'},
+  {code:'my',name:'Myanmar (Burmese)'}, {code:'ne',name:'Nepali'}, {code:'no',name:'Norwegian'},
+  {code:'ps',name:'Pashto'}, {code:'fa',name:'Persian'}, {code:'pl',name:'Polish'},
+  {code:'pt',name:'Portuguese'}, {code:'pa',name:'Punjabi'}, {code:'ro',name:'Romanian'},
+  {code:'ru',name:'Russian'}, {code:'sm',name:'Samoan'}, {code:'gd',name:'Scots Gaelic'},
+  {code:'sr',name:'Serbian'}, {code:'st',name:'Sesotho'}, {code:'sn',name:'Shona'},
+  {code:'sd',name:'Sindhi'}, {code:'si',name:'Sinhala'}, {code:'sk',name:'Slovak'},
+  {code:'sl',name:'Slovenian'}, {code:'so',name:'Somali'}, {code:'es',name:'Spanish'},
+  {code:'su',name:'Sundanese'}, {code:'sw',name:'Swahili'}, {code:'sv',name:'Swedish'},
+  {code:'tg',name:'Tajik'}, {code:'ta',name:'Tamil'}, {code:'te',name:'Telugu'},
+  {code:'th',name:'Thai'}, {code:'tr',name:'Turkish'}, {code:'uk',name:'Ukrainian'},
+  {code:'ur',name:'Urdu'}, {code:'uz',name:'Uzbek'}, {code:'vi',name:'Vietnamese'},
+  {code:'cy',name:'Welsh'}, {code:'xh',name:'Xhosa'}, {code:'yi',name:'Yiddish'},
+  {code:'yo',name:'Yoruba'}, {code:'zu',name:'Zulu'}, {code:'ff',name:'Fulani'}
+].sort((a,b) => a.name.localeCompare(b.name));
+
+// Name/Word dictionary
+const dict = {
+  'precious':'بريشأوس', 'muhammad':'محمد', 'ahmad':'أحمد', 'grace':'غريس',
+  'gbolahan':'بول ان', 'pamilerin':'بمليرن', 'tesleem':'تسليم',
+  'book':'كتاب', 'bread':'خبز', 'water':'ماء', 'love':'حب',
+  'gracious':'غريشس', 'john':'جون', 'mary':'ماري', 'fatima':'فاطمة',
+  'ibrahim':'إبراهيم', 'yusuf':'يوسف', 'aisha':'عائشة', 'sarah':'سارة'
+};
+// State
+let mode = 'name';
+let sourceLang = 'en';
+let targetLang = 'ar';
+let history = JSON.parse(localStorage.getItem('lux_history') || '[]');
+let convertTimer = null;
+
+// Initialize
+window.onload = function() {
+  renderLangLists();
+  renderHistory();
+  updateCharCount();
+};
+
+// Mode switching
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnName').classList.toggle('active', m === 'name');
+  document.getElementById('btnWord').classList.toggle('active', m === 'word');
+  
+  const placeholder = m === 'name' 
+    ? 'Type a NAME (e.g., Precious, Muhammad)'
+    : 'Type a WORD (e.g., book, bread)';
+  document.getElementById('inputText').placeholder = placeholder;
+  
+  if(document.getElementById('inputText').value) {
+    convert();
+  }
+  
+  showToast('Switched to ' + (m === 'name' ? 'Name' : 'Word') + ' mode', 'success');
+}
+
+// Language dropdowns
+function toggleDropdown(type) {
+  const drop = document.getElementById(type + 'Drop');
+  const allDrops = document.querySelectorAll('.lang-dropdown');
+  allDrops.forEach(d => { if(d !== drop) d.classList.remove('show'); });
+  drop.classList.toggle('show');
+}
+
+function renderLangLists() {
+  const sourceList = document.getElementById('sourceList');
+  const targetList = document.getElementById('targetList');
+  
+  sourceList.innerHTML = languages.map(l => 
+    '<div class="lang-item' + (l.code === sourceLang ? ' active' : '') + '" onclick="selectLang(\'source\',\'' + l.code + '\',\'' + l.name + '\')">' + l.name + '</div>'
+  ).join('');
+  
+  targetList.innerHTML = languages.map(l => 
+    '<div class="lang-item' + (l.code === targetLang ? ' active' : '') + '" onclick="selectLang(\'target\',\'' + l.code + '\',\'' + l.name + '\')">' + l.name + '</div>'  ).join('');
+}
+
+function filterLang(type, query) {
+  const list = document.getElementById(type + 'List');
+  const items = list.getElementsByClassName('lang-item');
+  const q = query.toLowerCase();
+  Array.from(items).forEach(item => {
+    item.style.display = item.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+  });
+}
+
+function selectLang(type, code, name) {
+  if(type === 'source') sourceLang = code;
+  else targetLang = code;
+  
+  document.getElementById(type + 'Name').textContent = name;
+  
+  renderLangLists();
+  document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('show'));
+  
+  if(document.getElementById('inputText').value) convert();
+}
+
+// Translation functions
+async function translateChunked(text, from, to) {
+  const CHUNK_SIZE = 450;
+  const paragraphs = text.split(/\n\n+/);
+  
+  let results = [];
+  
+  for(let para of paragraphs) {
+    if(para.length <= CHUNK_SIZE) {
+      let translated = await translateAPI(para, from, to);
+      results.push(translated || para);
+    } else {
+      let chunks = smartSplit(para, CHUNK_SIZE);
+      for(let chunk of chunks) {
+        let translated = await translateAPI(chunk, from, to);
+        results.push(translated || chunk);
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+  }
+  
+  return results.join('\n\n');
+}
+
+function smartSplit(text, maxSize) {
+  let chunks = [];  let current = '';
+  
+  let sentences = text.match(/[^\.!\?]+[\.!\?]+|[^\.!\?]+$/g) || [text];
+  
+  for(let sentence of sentences) {
+    sentence = sentence.trim();
+    if(!sentence) continue;
+    
+    if((current + ' ' + sentence).trim().length <= maxSize) {
+      current += (current ? ' ' : '') + sentence;
+    } else {
+      if(current) chunks.push(current.trim());
+      
+      if(sentence.length > maxSize) {
+        let words = sentence.split(' ');
+        current = '';
+        for(let word of words) {
+          if((current + ' ' + word).length <= maxSize) {
+            current += (current ? ' ' : '') + word;
+          } else {
+            if(current) chunks.push(current.trim());
+            current = word;
+          }
+        }
+      } else {
+        current = sentence;
+      }
+    }
+  }
+  
+  if(current) chunks.push(current.trim());
+  
+  return chunks;
+}
+
+async function translateAPI(text, from, to) {
+  try {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data.responseData?.translatedText || null;
+  } catch(e) {
+    console.error(e);
+    return null;
+  }
+}
+
+function transliterate(text) {
+  const lower = text.toLowerCase().trim();
+  if(dict[lower]) return dict[lower];  
+  const words = lower.split(/\s+/);
+  if(words.length > 1) return words.map(w => transliterate(w)).join(' ');
+  
+  let result = lower;
+  
+  if(['yo','ha','ig','ff'].includes(sourceLang)) {
+    result = result.replace(/gb/g,'ب').replace(/kp/g,'ك').replace(/p/g,'ب');
+  }
+  
+  const rules = [
+    ['tion','شن'], ['sh','ش'], 
+    ['ch','ش'],
+    ['th','ث'],
+    ['ph','ف'], ['gh','غ'], ['kh','خ'],
+    ['oo','اوو'], ['ee','ي'], ['aa','ا'],  
+    ['go',' غو'], ['jo','جو'],
+    ['a','ا'], ['e','ي'], ['i','ي'],  
+    ['u','و'],
+    ['b','ب'], ['c','ك'], ['d','د'], ['f','ف'],
+    ['g','ج'], ['h','ه'], ['j','ج'], ['k','ك'],
+    ['l','ل'], ['m','م'], ['n','ن'],      
+    ['o','او'], ['p','ب'],
+    ['q','ك'], ['r','ر'], ['s','س'], ['t','ت'],
+    ['v','ف'], ['w','و'], ['x','كس'], ['y','ي'], ['z','ز']
+  ];
+  
+  rules.forEach(([en, ar]) => {
+    result = result.replace(new RegExp(en, 'gi'), ar);
+  });
+  
+  return result.trim() || text;
+}
+
+async function convert() {
+  const input = document.getElementById('inputText').value.trim();
+  const output = document.getElementById('outputText');
+  const loader = document.getElementById('loader');
+  
+  if(!input) {
+    output.textContent = 'Result appears here...';
+    return;
+  }
+  
+  loader.classList.add('show');
+  
+  let result;
+  if(mode === 'name' && targetLang === 'ar') {
+    result = transliterate(input);
+  } else {    result = await translateChunked(input, sourceLang, targetLang);
+    if(!result) result = mode === 'name' ? transliterate(input) : 'Not available';
+  }
+  
+  output.textContent = result;
+  output.dir = targetLang === 'ar' ? 'rtl' : 'ltr';
+  loader.classList.remove('show');
+  
+  if(!history[0] || history[0].input !== input || history[0].output !== result) {
+    history.unshift({id:Date.now(), input, output:result, from:sourceLang, to:targetLang, mode, time:new Date().toLocaleTimeString()});
+    history = history.slice(0, 50);
+    localStorage.setItem('lux_history', JSON.stringify(history));
+    renderHistory();
+  }
+}
+
+function autoConvert() {
+  updateCharCount();
+  if(convertTimer) clearTimeout(convertTimer);
+  convertTimer = setTimeout(convert, 500);
+}
+
+function updateCharCount() {
+  const text = document.getElementById('inputText').value;
+  const count = text.length;
+  document.getElementById('charCount').textContent = count + ' character' + (count !== 1 ? 's' : '');
+}
+
+// Voice
+function startVoice() {
+  if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('Voice not supported', 'error');
+    return;
+  }
+  
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SpeechRecognition();
+  rec.lang = sourceLang === 'en' ? 'en-US' : 'en-US';
+  
+  document.getElementById('voiceActive').classList.add('show');
+  
+  rec.onresult = (e) => {
+    document.getElementById('inputText').value = e.results[0][0].transcript;
+    document.getElementById('voiceActive').classList.remove('show');
+    updateCharCount();
+    autoConvert();
+  };
+  
+  rec.onerror = () => {
+    document.getElementById('voiceActive').classList.remove('show');    showToast('Voice error', 'error');
+  };
+  
+  rec.start();
+}
+
+// History
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  document.getElementById('historyCount').textContent = '(' + history.length + ')';
+  
+  if(history.length === 0) {
+    list.innerHTML = '<div style="text-align:center; color:#999; padding:20px;">No history</div>';
+    return;
+  }
+  
+  list.innerHTML = history.map(h => 
+    '<div class="history-item">' +
+    '<div><b>' + escapeHtml(h.input) + '</b> → <span style="color:var(--primary)">' + escapeHtml(h.output) + '</span><br><small>' + h.from + '→' + h.to + ' • ' + h.time + '</small></div>' +
+    '<div><button class="btn btn-copy" onclick="copyHist(' + h.id + ')">📋</button> <button class="btn btn-delete" onclick="delHist(' + h.id + ')">🗑</button></div>' +
+    '</div>'
+  ).join('');
+}
+
+function delHist(id) {
+  history = history.filter(h => h.id !== id);
+  localStorage.setItem('lux_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function clearHistory() {
+  if(confirm('Clear all history?')) {
+    history = [];
+    localStorage.removeItem('lux_history');
+    renderHistory();
+  }
+}
+
+function copyHist(id) {
+  const h = history.find(x => x.id === id);
+  if(h) {
+    navigator.clipboard.writeText(h.output);
+    showToast('Copied!', 'success');
+  }
+}
+
+// Utilities
+function swapLang() {
+  const temp = sourceLang;
+  sourceLang = targetLang;  targetLang = temp;
+  
+  document.getElementById('sourceName').textContent = languages.find(l => l.code === sourceLang)?.name || 'English';
+  document.getElementById('targetName').textContent = languages.find(l => l.code === targetLang)?.name || 'Arabic';
+  
+  renderLangLists();
+  
+  const input = document.getElementById('inputText');
+  const output = document.getElementById('outputText');
+  if(input.value && output.textContent !== 'Result appears here...') {
+    input.value = output.textContent;
+    updateCharCount();
+    convert();
+  }
+}
+
+function clearText() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('outputText').textContent = 'Result appears here...';
+  updateCharCount();
+}
+
+function toggleHistory() {
+  document.getElementById('historyContent').classList.toggle('show');
+}
+
+function speak() {
+  const text = document.getElementById('outputText').textContent;
+  if(!text || text === 'Result appears here...') return;
+  
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = targetLang === 'ar' ? 'ar-SA' : 'en-US';
+  speechSynthesis.speak(utt);
+}
+
+function copyText() {
+  const text = document.getElementById('outputText').textContent;
+  if(!text || text === 'Result appears here...') return;
+  
+  navigator.clipboard.writeText(text);
+  showToast('Copied!', 'success');
+}
+
+function escapeHtml(t) {
+  const d = document.createElement('div');
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+function showToast(msg, type) {  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function goBack() {
+  const params = new URLSearchParams(window.location.search);
+  const returnTo = params.get('returnTo') || 'hisab.html';
+  const activeTab = params.get('activeTab') || 'abjad';
+  
+  window.location.href = returnTo + '?tab=' + activeTab;
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', (e) => {
+  if(!e.target.closest('.lang-selector')) {
+    document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('show'));
+  }
+});
+</script>
+
+</body>
+</html>

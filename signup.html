@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Pocket Hizab</title>
+    
+    <!-- NEW AUTH SYSTEM (NOT config.js) -->
+    <script src="firebase.js" defer></script>
+    <script src="auth.js" defer></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --dark: #1a202c;
+            --light: #f7fafc;
+            --success: #48bb78;
+            --danger: #f56565;
+            --warning: #ed8936;
+            --text: #2d3748;
+            --text-light: #718096;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.5;
+        }
+        .signup-container {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.25);
+            width: 100%;
+            max-width: 480px;
+            padding: 36px 28px;
+            animation: slideUp 0.4s ease;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .logo { text-align: center; margin-bottom: 24px; }        .logo h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+        .logo p { color: var(--text-light); font-size: 0.92rem; }
+        
+        .age-warning {
+            background: #fff5f5;
+            border-left: 3px solid var(--danger);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #9b2c2c;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.88rem;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.15);        }
+        .form-group input.error,
+        .form-group select.error {
+            border-color: var(--danger);
+        }
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.82rem;
+            margin-top: 3px;
+            display: none;
+        }
+        .form-group input.error + .error-msg,
+        .form-group select.error + .error-msg {
+            display: block;
+        }
+        
+        .password-strength {
+            margin-top: 6px;
+            height: 3px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .password-strength-bar {
+            height: 100%;
+            width: 0;
+            transition: all 0.3s;
+        }
+        .password-strength-bar.weak {
+            width: 33%;
+            background: var(--danger);
+        }
+        .password-strength-bar.medium {
+            width: 66%;
+            background: var(--warning);
+        }
+        .password-strength-bar.strong {
+            width: 100%;
+            background: var(--success);
+        }
+        .password-strength-text {
+            font-size: 0.75rem;
+            margin-top: 4px;
+            color: var(--text-light);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.93rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 14px rgba(102,126,234,0.35);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(102,126,234,0.5);
+        }
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .divider {
+            text-align: center;
+            margin: 18px 0;
+            color: var(--text-light);
+            position: relative;
+            font-size: 0.88rem;
+        }
+        .divider::before,
+        .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 38%;
+            height: 1px;
+            background: #e2e8f0;
+        }
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+        
+        .links { text-align: center; margin-top: 18px; }
+        .links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;            transition: color 0.2s;
+            font-size: 0.92rem;
+        }
+        .links a:hover { color: var(--secondary); text-decoration: underline; }
+        
+        .back-btn {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: white;
+            color: var(--primary);
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: transform 0.2s;
+        }
+        .back-btn:hover { transform: translateX(-4px); }
+        
+        .loading {
+            display: inline-block;
+            width: 17px;
+            height: 17px;
+            border: 2px solid rgba(255,255,255,0.35);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .terms {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 14px 0 18px;
+            font-size: 0.88rem;
+            color: var(--text-light);
+        }
+        .terms input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            margin-top: 2px;        }
+        .terms label { cursor: pointer; line-height: 1.4; }
+        .terms a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .benefits {
+            background: #f0fff4;
+            border-left: 3px solid var(--success);
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            color: #276749;
+        }
+        .benefits ul {
+            margin: 8px 0 0 18px;
+            padding: 0;
+        }
+        .benefits li { margin-bottom: 4px; }
+        
+        @media (max-width: 480px) {
+            .signup-container { padding: 30px 22px; }
+            .form-row { grid-template-columns: 1fr; }
+            .back-btn { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn" title="Back">←</a>
+
+    <div class="signup-container">
+        <div class="logo">
+            <h1>✨ Pocket Hizab</h1>
+            <p>Create account • 48-hour free trial</p>
+        </div>
+
+        <div class="age-warning">
+            <span>⚠️</span>
+            <p>You must be 18 years or older to create an account</p>
+        </div>
+        
+        <div class="benefits">
+            <strong>🎁 Free Trial Includes:</strong>
+            <ul>
+                <li>✓ Unlimited calculator access</li>
+                <li>✓ Astrology & numerology readings</li>
+                <li>✓ Star interpretations</li>                <li>✓ 48 hours full access</li>
+            </ul>
+        </div>
+
+        <form id="signupForm" onsubmit="handleSignup(event)" novalidate>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">First Name *</label>
+                    <input 
+                        type="text" 
+                        id="firstName" 
+                        placeholder="First name" 
+                        required 
+                        autocomplete="given-name"
+                    >
+                    <span class="error-msg">Required</span>
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Last Name *</label>
+                    <input 
+                        type="text" 
+                        id="lastName" 
+                        placeholder="Last name" 
+                        required 
+                        autocomplete="family-name"
+                    >
+                    <span class="error-msg">Required</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    placeholder="you@example.com" 
+                    required 
+                    autocomplete="email"
+                >
+                <span class="error-msg">Valid email required</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input 
+                    type="tel" 
+                    id="phone" 
+                    placeholder="+234..." 
+                    autocomplete="tel"
+                >                <span class="error-msg">Valid phone required</span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="dob">Date of Birth *</label>
+                    <input 
+                        type="date" 
+                        id="dob" 
+                        required
+                    >
+                    <span class="error-msg">Must be 18+</span>
+                </div>
+                <div class="form-group">
+                    <label for="gender">Gender *</label>
+                    <select id="gender" required>
+                        <option value="">Select</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                    </select>
+                    <span class="error-msg">Required</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    placeholder="Min. 6 characters" 
+                    required 
+                    minlength="6" 
+                    autocomplete="new-password"
+                >
+                <div class="password-strength">
+                    <div class="password-strength-bar" id="pwStrength"></div>
+                </div>
+                <div class="password-strength-text" id="pwStrengthText"></div>
+                <span class="error-msg">Min. 6 characters</span>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password *</label>
+                <input 
+                    type="password" 
+                    id="confirmPassword" 
+                    placeholder="Re-enter password" 
+                    required 
+                    autocomplete="new-password"
+                >                <span class="error-msg">Passwords must match</span>
+            </div>
+
+            <div class="terms">
+                <input type="checkbox" id="terms" required>
+                <label for="terms">
+                    I agree to the <a href="#">Terms</a> & <a href="#">Privacy Policy</a> and confirm I'm 18+.
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="signupBtn">
+                <span>🎉 Create Account</span>
+            </button>
+        </form>
+
+        <div class="divider">or</div>
+        
+        <div class="links">
+            <p>Have an account? <a href="login.html">Sign In</a></p>
+            <p style="margin-top:10px"><a href="index.html">← Back to Home</a></p>
+        </div>
+    </div>
+
+    <!-- Toast notification container -->
+    <div id="toast"></div>
+
+    <script>
+        // Set DOB constraints (18+ years)
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            const minDate = new Date(today.getFullYear() - 100, 0, 1);
+            const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+            const dobInput = document.getElementById('dob');
+            
+            dobInput.min = minDate.toISOString().split('T')[0];
+            dobInput.max = maxDate.toISOString().split('T')[0];
+            
+            // Password strength meter
+            const passwordInput = document.getElementById('password');
+            const strengthBar = document.getElementById('pwStrength');
+            const strengthText = document.getElementById('pwStrengthText');
+            
+            passwordInput.addEventListener('input', function() {
+                const pw = this.value;
+                let score = 0;
+                let text = '';
+                
+                if (pw.length >= 6) score++;
+                if (pw.length >= 10) score++;
+                if (/[A-Z]/.test(pw)) score++;                if (/[0-9]/.test(pw)) score++;
+                if (/[^A-Za-z0-9]/.test(pw)) score++;
+                
+                strengthBar.className = 'password-strength-bar';
+                
+                if (score <= 2) {
+                    strengthBar.classList.add('weak');
+                    text = pw.length > 0 ? 'Weak password' : '';
+                } else if (score <= 4) {
+                    strengthBar.classList.add('medium');
+                    text = 'Medium strength';
+                } else {
+                    strengthBar.classList.add('strong');
+                    text = 'Strong password ✓';
+                }
+                
+                strengthText.textContent = text;
+            });
+            
+            // Clear errors on input
+            document.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('input', () => el.classList.remove('error'));
+            });
+            
+            // Password match check
+            const confirmInput = document.getElementById('confirmPassword');
+            confirmInput.addEventListener('input', function() {
+                if (this.value && this.value !== passwordInput.value) {
+                    this.classList.add('error');
+                } else {
+                    this.classList.remove('error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
